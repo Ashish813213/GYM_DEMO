@@ -1,0 +1,129 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-bg: #050505;
+    --color-surface: #0F0F0F;
+    --color-card: #171717;
+    --color-border: rgba(255,255,255,0.08);
+    --color-text: #FFFFFF;
+    --color-text-secondary: #B8B8B8;
+    --color-text-muted: #8A8A8A;
+    --color-accent: #C6FF3B;
+    --color-accent-hover: #B0E035;
+    --font-heading: 'Bebas Neue', sans-serif;
+    --font-body: 'Inter', sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-[var(--color-bg)] text-[var(--color-text)] font-body antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    @apply bg-[var(--color-accent)] text-[var(--color-bg)];
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .grid-30 {
+    grid-template-columns: repeat(30, 1fr);
+  }
+
+  .clip-text {
+    @apply bg-clip-text text-transparent;
+  }
+
+  .animate-in {
+    animation: animateIn 0.8s var(--expo-out) forwards;
+  }
+
+  @keyframes animateIn {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply relative inline-flex items-center justify-center gap-3 px-8 py-4 bg-[var(--color-accent)] text-[var(--color-bg)] font-medium text-base tracking-wide rounded-btn transition-all duration-300 hover:bg-[var(--color-accent-hover)] hover:shadow-[0_8px_32px_rgba(198,255,59,0.25)] active:scale-[0.98];
+  }
+
+  .btn-primary::before {
+    content: '';
+    @apply absolute inset-0 bg-[var(--color-accent-hover)] rounded-btn opacity-0 transition-opacity duration-300;
+  }
+
+  .btn-primary:hover::before {
+    @apply opacity-100;
+  }
+
+  .btn-primary span {
+    @apply relative z-10;
+  }
+
+  .btn-secondary {
+    @apply relative inline-flex items-center justify-center gap-3 px-8 py-4 border border-[var(--color-border)] text-[var(--color-text)] font-medium text-base tracking-wide rounded-btn bg-transparent transition-all duration-300 hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] hover:bg-[var(--color-surface)] active:scale-[0.98];
+  }
+
+  .card {
+    @apply relative bg-[var(--color-card)] border border-[var(--color-border)] rounded-card p-8 transition-all duration-500;
+  }
+
+  .card:hover {
+    border-color: rgba(198, 255, 59, 0.3);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.25);
+  }
+
+  .section-heading {
+    @apply font-heading text-[clamp(48px,8vw,120px)] leading-[0.95] tracking-[0.02em] uppercase text-[var(--color-text)];
+  }
+
+  .section-subheading {
+    @apply text-[var(--color-text-secondary)] text-[clamp(14px,2vw,18px)] font-medium tracking-[0.3em] uppercase mb-6;
+  }
+
+  .section-body {
+    @apply text-[var(--color-text-secondary)] text-[clamp(16px,2vw,20px)] leading-relaxed max-w-[700px];
+  }
+
+  .image-frame {
+    @apply relative overflow-hidden rounded-card bg-[var(--color-surface)];
+  }
+
+  .image-frame img {
+    @apply w-full h-full object-cover transition-transform duration-1000 ease-out;
+  }
+
+  .image-frame:hover img {
+    @apply scale-105;
+  }
+
+  .input-field {
+    @apply w-full px-5 py-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-btn text-[var(--color-text)] placeholder-[var(--color-text-muted)] text-base transition-all duration-300 focus:border-[var(--color-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)];
+  }
+}
