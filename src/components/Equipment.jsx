@@ -1,6 +1,5 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
-import { animateStaggerFade } from '../utils/animations';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const equipment = [
@@ -13,35 +12,37 @@ const equipment = [
 ];
 
 export default function Equipment() {
-  const ref = useRef(null);
   const [refEl, isVisible] = useIntersectionObserver({ threshold: 0.2 });
-  const trackRef = useRef(null);
-  const cardsRef = useRef([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const autoPlayRef = useRef(null);
+
+  const totalSlides = equipment.length;
+
+  const goTo = useCallback((index) => {
+    setCurrentIndex((prev) => {
+      if (index < 0) return totalSlides - 1;
+      if (index >= totalSlides) return 0;
+      return index;
+    });
+  }, [totalSlides]);
+
+  const goNext = useCallback(() => goTo(currentIndex + 1), [goTo, currentIndex]);
+  const goPrev = useCallback(() => goTo(currentIndex - 1), [goTo, currentIndex]);
 
   useEffect(() => {
-    if (isVisible) {
-      animateStaggerFade(cardsRef.current.filter(Boolean), { delay: 100 });
-    }
-  }, [isVisible]);
+    if (!isVisible || isPaused) return;
+    autoPlayRef.current = setInterval(goNext, 4000);
+    return () => clearInterval(autoPlayRef.current);
+  }, [isVisible, isPaused, goNext]);
 
-  const scrollTo = (index) => {
-    if (trackRef.current) {
-      const cardWidth = trackRef.current.children[0]?.offsetWidth || 300;
-      const gap = 24;
-      trackRef.current.scrollTo({
-        left: index * (cardWidth + gap),
-        behavior: 'smooth',
-      });
-      setCurrentIndex(index);
-    }
-  };
+  const handleTouchStart = (e) => setTouchStart(e.touches[0].clientX);
 
-  const handleWheel = (e) => {
-    if (trackRef.current) {
-      e.preventDefault();
-      trackRef.current.scrollLeft += e.deltaY;
+  const handleTouchEnd = (e) => {
+    const diff = touchStart - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? goNext() : goPrev();
     }
   };
 
@@ -55,69 +56,73 @@ export default function Equipment() {
           </h2>
         </div>
 
-        <div className="relative">
-          <div
-            ref={trackRef}
-            className="flex gap-6 scrollbar-hide pb-4"
-            onWheel={handleWheel}
-            onTouchStart={(e) => setTouchStart(e.touches[0].clientX)}
-            onTouchMove={(e) => {
-              const diff = touchStart - e.touches[0].clientX;
-              if (Math.abs(diff) > 50) {
-                if (diff > 0 && currentIndex < equipment.length - 1) {
-                  scrollTo(currentIndex + 1);
-                } else if (diff < 0 && currentIndex > 0) {
-                  scrollTo(currentIndex - 1);
-                }
-                setTouchStart(e.touches[0].clientX);
-              }
-            }}
-          >
-            {equipment.map((item, i) => (
-              <div
-                key={i}
-                ref={(el) => { cardsRef.current[i] = el; }}
-                className="flex-shrink-0 w-[300px] md:w-[340px] lg:w-[380px]"
-                style={{ opacity: 0, transform: 'translateY(30px)' }}
-              >
-                <div className="card p-0 overflow-hidden h-full flex flex-col">
-                  <div className="image-frame aspect-[4/3] relative">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg)]/80 to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-5">
-                      <span className="text-[var(--color-accent)] text-xs font-medium tracking-[0.2em] uppercase">{item.category}</span>
+        <div
+          className="relative max-w-[500px] mx-auto"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
+          <div className="overflow-hidden rounded-2xl">
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+            >
+              {equipment.map((item, i) => (
+                <div key={i} className="min-w-full">
+                  <div className="card p-0 overflow-hidden h-full flex flex-col">
+                    <div className="image-frame aspect-[4/3] relative">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[var(--color-bg)]/80 to-transparent" />
+                      <div className="absolute bottom-0 left-0 right-0 p-5">
+                        <span className="text-[var(--color-accent)] text-xs font-medium tracking-[0.2em] uppercase">{item.category}</span>
+                      </div>
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col items-center text-center">
+                      <h3 className="font-heading text-lg tracking-[0.02em] mb-2">{item.name}</h3>
+                      <p className="text-[var(--color-text-muted)] text-sm">Premium commercial-grade equipment for optimal performance and safety.</p>
                     </div>
                   </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <h3 className="font-heading text-lg tracking-[0.02em] mb-2">{item.name}</h3>
-                    <p className="text-[var(--color-text-muted)] text-sm flex-1">Premium commercial-grade equipment for optimal performance and safety.</p>
-                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           <button
-            onClick={() => scrollTo(Math.max(0, currentIndex - 1))}
-            disabled={currentIndex === 0}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 md:-translate-x-12 w-12 h-12 rounded-full bg-[var(--color-card)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors disabled:opacity-30 disabled:pointer-events-none"
+            onClick={goPrev}
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 md:-translate-x-12 w-12 h-12 rounded-full bg-[var(--color-card)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors"
             aria-label="Previous equipment"
           >
             <ChevronLeft size={20} />
           </button>
 
           <button
-            onClick={() => scrollTo(Math.min(equipment.length - 1, currentIndex + 1))}
-            disabled={currentIndex === equipment.length - 1}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-12 w-12 h-12 rounded-full bg-[var(--color-card)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors disabled:opacity-30 disabled:pointer-events-none"
+            onClick={goNext}
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-12 w-12 h-12 rounded-full bg-[var(--color-card)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] hover:border-[var(--color-accent)] transition-colors"
             aria-label="Next equipment"
           >
             <ChevronRight size={20} />
           </button>
+
+          <div className="flex justify-center gap-2 mt-6">
+            {equipment.map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                  i === currentIndex
+                    ? 'bg-[var(--color-accent)] w-6'
+                    : 'bg-[var(--color-border)] hover:bg-[var(--color-text-muted)]'
+                }`}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </section>
